@@ -1,126 +1,83 @@
 <!doctype html>
 <html lang="de">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Wald der Lichtung</title>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <style>
-    :root { color-scheme: dark } * { box-sizing:border-box }
-    html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#091b18; font-family:Georgia,"Times New Roman",serif }
-    canvas { display:block; width:100%; height:100% }
-    #hud{position:fixed;inset:0;pointer-events:none;color:#faf4dc;text-shadow:0 2px 18px rgba(0,0,0,.55)}
-    #brand{position:absolute;left:max(24px,env(safe-area-inset-left));top:max(20px,env(safe-area-inset-top));letter-spacing:.22em;text-transform:uppercase;font-size:12px}
-    #brand b{display:block;margin-top:7px;font-size:25px;letter-spacing:.04em;font-weight:400;text-transform:none}
-    #time{position:absolute;right:max(24px,env(safe-area-inset-right));top:max(22px,env(safe-area-inset-top));font-size:12px;letter-spacing:.12em}
-    #hint{position:absolute;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%);font:12px system-ui,sans-serif;letter-spacing:.08em;opacity:.78;text-align:center;white-space:nowrap}
-    #compass{position:absolute;left:50%;top:max(22px,env(safe-area-inset-top));width:180px;height:2px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)}
-    #compass:after{content:"N";position:absolute;left:50%;top:8px;transform:translateX(-50%);font:10px system-ui,sans-serif}
-    #crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;transform:translate(-50%,-50%);border:1px solid rgba(255,255,255,.65);border-radius:50%}
-    #touch{display:none;position:absolute;inset:auto 0 max(16px,env(safe-area-inset-bottom));height:112px;pointer-events:none}
-    .stick{position:absolute;left:22px;bottom:0;width:112px;height:112px;border:1px solid rgba(255,255,255,.25);border-radius:50%;background:rgba(8,29,25,.16);backdrop-filter:blur(3px);pointer-events:auto}
-    .stick i{position:absolute;left:36px;top:36px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.5)}
-    #lookZone{position:absolute;right:0;bottom:0;width:55%;height:112px;pointer-events:auto}
-    #loading{position:fixed;inset:0;display:grid;place-items:center;background:#10281f;color:#eee7cb;letter-spacing:.25em;font-size:11px;transition:opacity 1.2s ease;z-index:10}
-    @media(pointer:coarse){#touch{display:block}#hint{display:none}#brand b{font-size:20px}}
-  </style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wald der Lichtung</title><link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#071712;font-family:Georgia,"Times New Roman",serif;color:#fff5d6}canvas{display:block;width:100%;height:100%;cursor:grab}canvas:active{cursor:grabbing}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 18px #0009}#brand{position:absolute;left:max(28px,env(safe-area-inset-left));top:max(24px,env(safe-area-inset-top));font-size:11px;letter-spacing:.28em;text-transform:uppercase}#brand b{display:block;margin-top:6px;font-size:24px;letter-spacing:.02em;text-transform:none;font-weight:400}#time{position:absolute;right:max(28px,env(safe-area-inset-right));top:max(26px,env(safe-area-inset-top));font:12px system-ui,Arial,sans-serif;letter-spacing:.12em}#hint{position:absolute;bottom:max(26px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font:12px system-ui,Arial,sans-serif;letter-spacing:.08em;opacity:.78;white-space:nowrap}#compass{position:absolute;left:50%;top:25px;width:170px;height:1px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#fff6,transparent)}#compass:after{content:"N";position:absolute;left:50%;top:9px;transform:translateX(-50%);font:9px system-ui,Arial,sans-serif}
+#touch{display:none;position:absolute;inset:auto 0 max(14px,env(safe-area-inset-bottom));height:118px}#stick{position:absolute;left:22px;bottom:0;width:112px;height:112px;border:1px solid #fff5;border-radius:50%;background:#092a2280;pointer-events:auto;touch-action:none}#knob{position:absolute;left:36px;top:36px;width:40px;height:40px;border-radius:50%;background:#fff7;border:1px solid #fff9}#look{position:absolute;right:0;bottom:0;width:52%;height:118px;pointer-events:auto;touch-action:none}@media(pointer:coarse){#touch{display:block}#hint{display:none}}
+#loading{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#10251f;letter-spacing:.28em;font-size:11px;transition:opacity 1.2s}.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 48%,transparent 38%,rgba(4,18,13,.32) 100%)}
+</style>
 </head>
 <body>
-  <div id="loading">DIE LICHTUNG ERWACHT</div>
-  <div id="hud">
-    <div id="brand">Die stille Wildnis<b>Wald der Lichtung</b></div>
-    <div id="time">18:42&nbsp;&nbsp; SEPTEMBER</div>
-    <div id="compass"></div><div id="crosshair"></div>
-    <div id="hint">WASD · Maus zum Umschauen · Leertaste zum Springen</div>
-    <div id="touch"><div class="stick" id="stick"><i id="stickKnob"></i></div><div id="lookZone"></div></div>
-  </div>
-  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-  <script type="module">
-    import * as THREE from 'three';
+<div id="loading">WILLKOMMEN IM WALD</div><div class="vignette"></div>
+<div id="hud"><div id="brand">Die stille Wildnis<b>Wald der Lichtung</b></div><div id="time">18:42 &nbsp; SEPTEMBER</div><div id="compass"></div><div id="hint">WASD · Maus zum Umschauen · Leertaste zum Springen</div><div id="touch"><div id="stick"><i id="knob"></i></div><div id="look"></div></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
 
-    const scene=new THREE.Scene();
-    scene.background=new THREE.Color(0x91aaa0); scene.fog=new THREE.FogExp2(0x91aaa0,.009);
-    const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,700); camera.position.set(0,7,28);
-    const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-    renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight);
-    renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-    renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12;
-    document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91a99a);scene.fog=new THREE.FogExp2(0x91a99a,.0065);
+const camera=new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,600);camera.position.set(0,5.4,28);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;document.body.prepend(renderer.domElement);
 
-    const hemi=new THREE.HemisphereLight(0xd9f1df,0x27351d,1.65); scene.add(hemi);
-    const sun=new THREE.DirectionalLight(0xfff1bd,4.2); sun.position.set(-45,70,25); sun.castShadow=true;
-    sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;sun.shadow.camera.far=220; scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xddebdc,0x35412b,1.7));
+const sun=new THREE.DirectionalLight(0xffe4b0,3.5);sun.position.set(-38,58,32);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;sun.shadow.camera.far=180;sun.shadow.bias=-0.00018;scene.add(sun);
 
-    const rand=(a,b)=>a+Math.random()*(b-a); const groundHeight=x=>{
-      const z=camera?0:0; return 1.2*Math.sin(x*.035)+.7*Math.cos(x*.061)+.9*Math.sin(x*.018);
-    };
+const rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const groundHeight=(x,z)=>.65*Math.sin(x*.035)+.45*Math.cos(z*.052)+.28*Math.sin((x+z)*.018);
 
-    const geo=new THREE.PlaneGeometry(260,260,180,180); geo.rotateX(-Math.PI/2);
-    const pos=geo.attributes.position;
-    for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);let y=1.15*Math.sin(x*.035)+.7*Math.cos(z*.045)+.55*Math.sin((x+z)*.025); if(Math.abs(x)<24&&Math.abs(z-5)<22)y*=.22;pos.setY(i,y)}
-    geo.computeVertexNormals();
-    const grassMat=new THREE.MeshStandardMaterial({color:0x66754a,roughness:.92,metalness:0});
-    const ground=new THREE.Mesh(geo,grassMat);ground.receiveShadow=true;scene.add(ground);
+// Detailed rolling forest floor
+const geo=new THREE.PlaneGeometry(260,260,180,180);geo.rotateX(-Math.PI/2);const pa=geo.attributes.position;
+for(let i=0;i<pa.count;i++){const x=pa.getX(i),z=pa.getZ(i);let y=groundHeight(x,z);if(Math.abs(x)<22&&Math.abs(z-2)<18)y*=.12;pa.setY(i,y)}geo.computeVertexNormals();
+const ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x6c7950,roughness:.96}));ground.receiveShadow=true;scene.add(ground);
 
-    // soft misty distant hills
-    const hillMat=new THREE.MeshStandardMaterial({color:0x66806e,roughness:1});
-    for(let i=0;i<9;i++){const hg=new THREE.SphereGeometry(rand(30,48),32,16);const hm=new THREE.Mesh(hg,hillMat);hm.position.set(-150+i*40,-18,-145-rand(0,25));hm.scale.y=.25;hm.receiveShadow=true;scene.add(hm)}
+// Soft distant mountain silhouettes
+const hillMat=new THREE.MeshStandardMaterial({color:0x758b7b,roughness:1});
+for(let i=0;i<13;i++){const h=new THREE.Mesh(new THREE.ConeGeometry(rand(28,48),rand(18,35),7),hillMat);h.position.set(-180+i*32,-3,-145-rand(0,18));h.rotation.y=rand(0,Math.PI);scene.add(h)}
 
-    // textured-looking path made of irregular but smooth ribbons
-    const pathPts=[]; for(let z=-100;z<=70;z+=5)pathPts.push(new THREE.Vector3(Math.sin(z*.035)*8+z*.025,2.0,-z));
-    const pathCurve=new THREE.CatmullRomCurve3(pathPts); const pathGeo=new THREE.TubeGeometry(pathCurve,180,4.8,12,false); pathGeo.scale(.9,0.035,1.8); 
-    const path=new THREE.Mesh(pathGeo,new THREE.MeshStandardMaterial({color:0x9b8a69,roughness:1}));path.position.y=-1.15;path.receiveShadow=true;scene.add(path);
+// Organic earth path
+const pathPts=[];for(let z=-105;z<=75;z+=4)pathPts.push(new THREE.Vector3(Math.sin(z*.032)*7+z*.018,groundHeight(Math.sin(z*.032)*7,z)+.035,-z));
+const pathCurve=new THREE.CatmullRomCurve3(pathPts);const pathGeo=new THREE.TubeGeometry(pathCurve,140,4.2,18,false);pathGeo.scale(.85,.018,1);const path=new THREE.Mesh(pathGeo,new THREE.MeshStandardMaterial({color:0x9a8a67,roughness:1}));path.receiveShadow=true;scene.add(path);
 
-    // foliage instancing
-    const trunkMat=new THREE.MeshStandardMaterial({color:0x493a2a,roughness:.9});
-    const leafMat=new THREE.MeshStandardMaterial({color:0x31533b,roughness:.82,side:THREE.DoubleSide});
-    const darkLeaf=new THREE.MeshStandardMaterial({color:0x1f422f,roughness:.9,side:THREE.DoubleSide});
-    function tree(x,z,s=1){
-      const y=1.15*Math.sin(x*.035)+.7*Math.cos(z*.045)+.55*Math.sin((x+z)*.025);
-      const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.28*s,.48*s,5*s,12),trunkMat);trunk.position.set(x,y+2.5*s,z);trunk.castShadow=true;trunk.receiveShadow=true;scene.add(trunk);
-      for(let j=0;j<4;j++){const r=(3.7-j*.55)*s;const crown=new THREE.ConeGeometry(r,5.2*s,14);const cm=j%3===0?darkLeaf:leafMat;const c=new THREE.Mesh(crown,cm);c.position.set(x+(j%2?.25:-.15)*s,y+(5.5+j*2.15)*s,z);c.rotation.y=rand(0,Math.PI);c.castShadow=true;c.receiveShadow=true;scene.add(c)}
-    }
-    for(let i=0;i<38;i++){let x=rand(-115,115),z=rand(-115,55);if(Math.abs(x)<17&&z>-18&&z<24) x+=x<0?-24:24;tree(x,z,rand(.75,1.45))}
+// Natural deciduous and fir trees
+const bark=new THREE.MeshStandardMaterial({color:0x4b3b2c,roughness:.92});
+const leafColors=[0x31533b,0x3d6044,0x496849,0x263f32];
+function makeTree(x,z,s,kind=0){const y=groundHeight(x,z);const group=new THREE.Group();group.position.set(x,y,z);group.rotation.y=rand(0,Math.PI*2);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.28*s,.48*s,5.8*s,10),bark);trunk.position.y=2.9*s;trunk.castShadow=true;trunk.receiveShadow=true;group.add(trunk);
+ if(kind){for(let j=0;j<5;j++){const cone=new THREE.Mesh(new THREE.ConeGeometry((3.7-j*.48)*s,5.2*s,12),new THREE.MeshStandardMaterial({color:leafColors[(j+kind)%leafColors.length],roughness:.84}));cone.position.y=(5.3+j*2.05)*s;cone.rotation.y=j*1.7;cone.castShadow=true;cone.receiveShadow=true;group.add(cone)}}else{
+  const leafMat=new THREE.MeshStandardMaterial({color:leafColors[kind%4],roughness:.86});
+  for(let j=0;j<7;j++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(rand(2.0,3.2)*s,2),leafMat);crown.position.set(rand(-1.8,1.8)*s,rand(5.5,8.2)*s,rand(-1.5,1.5)*s);crown.scale.y=rand(.65,1);crown.castShadow=true;crown.receiveShadow=true;group.add(crown)} }
+ scene.add(group)}
+for(let i=0;i<72;i++){let x=rand(-118,118),z=rand(-118,52);if(Math.abs(x)<15&&z>-20&&z<24)x+=(x<0?-25:25);makeTree(x,z,rand(.72,1.38),i%3===0?1:0)}
 
-    // rocks and wild flowers
-    const rockMat=new THREE.MeshStandardMaterial({color:0x777c70,roughness:.95});
-    for(let i=0;i<28;i++){const x=rand(-55,55),z=rand(-50,40),y=groundHeight(x);const r=new THREE.IcosahedronGeometry(rand(.25,1.3),1);const rock=new THREE.Mesh(r,rockMat);rock.position.set(x,y+.25,z);rock.scale.y=rand(.45,.8);rock.rotation.set(rand(0,2),rand(0,2),rand(0,2));rock.castShadow=true;rock.receiveShadow=true;scene.add(rock)}
-    const flowerColors=[0xf1cf79,0xe9e3cb,0xb7c6df,0xd69aa1];
-    const flowerGroup=new THREE.Group();
-    for(let i=0;i<180;i++){const x=rand(-48,48),z=rand(-48,35),y=1.15*Math.sin(x*.035)+.7*Math.cos(z*.045)+.55*Math.sin((x+z)*.025);if(Math.abs(x)<6&&Math.abs(z-5)<7)continue;const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.32,5),new THREE.MeshStandardMaterial({color:0x40573a,roughness:1}));stem.position.set(x,y+.16,z);const mat=new THREE.MeshStandardMaterial({color:flowerColors[i%4],roughness:.7,side:THREE.DoubleSide});const bloom=new THREE.Mesh(new THREE.SphereGeometry(.09,7,5),mat);bloom.position.set(x,y+.34,z);flowerGroup.add(stem,bloom)}scene.add(flowerGroup);
+// Forest detail
+const mossMat=new THREE.MeshStandardMaterial({color:0x65745a,roughness:.95});
+for(let i=0;i<34;i++){const x=rand(-55,55),z=rand(-48,35),y=groundHeight(x,z);const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(rand(.25,1.15),1),new THREE.MeshStandardMaterial({color:0x77796c,roughness:.96}));rock.position.set(x,y+.15,z);rock.scale.set(rand(.8,1.5),rand(.45,.8),rand(.7,1.3));rock.rotation.set(rand(0,2),rand(0,2),0);rock.castShadow=true;rock.receiveShadow=true;scene.add(rock);const moss=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),mossMat);moss.position.set(x,y+.55,z);moss.scale.set(1,.18,.8);scene.add(moss)}
 
-    // lake and organic reeds
-    const lakeGeo=new THREE.CircleGeometry(21,64);lakeGeo.rotateX(-Math.PI/2);const lake=new THREE.Mesh(lakeGeo,new THREE.MeshPhysicalMaterial({color:0x587d78,roughness:.16,metalness:.05,transmission:.05,transparent:true,opacity:.92,clearcoat:.7}));lake.position.set(-48,-.25,-44);lake.receiveShadow=true;scene.add(lake);
-    const reedMat=new THREE.MeshStandardMaterial({color:0x7b7d49,roughness:1,side:THREE.DoubleSide});
-    for(let i=0;i<70;i++){const a=rand(0,Math.PI*2),rad=rand(17,23),x=-48+Math.cos(a)*rad,z=-44+Math.sin(a)*rad*.72;const h=rand(.7,2);const reed=new THREE.Mesh(new THREE.ConeGeometry(.09,h,5),reedMat);reed.position.set(x,h/2-.15,z);reed.rotation.z=rand(-.12,.12);scene.add(reed)}
+// Ferns and flowers
+const flowers=new THREE.Group();
+for(let i=0;i<240;i++){const x=rand(-52,52),z=rand(-52,38),y=groundHeight(x,z);if(Math.abs(x)<8&&Math.abs(z-2)<10)continue;const stem=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.24,5),new THREE.MeshStandardMaterial({color:0x40573a}));stem.position.set(x,y+.12,z);const hue=[0xf1c77d,0xe9e3cb,0xaec1d7,0xd69aa1][i%4];const bloom=new THREE.Mesh(new THREE.IcosahedronGeometry(.075,1),new THREE.MeshStandardMaterial({color:hue,roughness:.65}));bloom.position.set(x,y+.31,z);flowers.add(stem,bloom)}scene.add(flowers);
 
-    // water shimmer
-    const rippleGeo=new THREE.RingGeometry(1,1.02,48);rippleGeo.rotateX(-Math.PI/2);const ripples=[];
-    for(let i=0;i<18;i++){const r=new THREE.Mesh(rippleGeo,new THREE.MeshBasicMaterial({color:0xc5d8cb,transparent:true,opacity:.22,side:THREE.DoubleSide}));r.position.set(-48+rand(-15,15),-.18,-44+rand(-12,12));r.scale.setScalar(rand(.5,2));scene.add(r);ripples.push(r)}
+// Small lake
+const lakeGeo=new THREE.CircleGeometry(20,64);lakeGeo.rotateX(-Math.PI/2);const lake=new THREE.Mesh(lakeGeo,new THREE.MeshPhysicalMaterial({color:0x587d78,roughness:.12,metalness:.12,clearcoat:.8,transparent:true,opacity:.92}));lake.position.set(-48,-.12,-44);lake.receiveShadow=true;scene.add(lake);
 
-    const keys={};let yaw=0,pitch=-.03,velocityY=0,onGround=true;
-    addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'&&onGround){velocityY=7.2;onGround=false}});
-    addEventListener('keyup',e=>keys[e.code]=false);
-    let dragging=false,lastX=0,lastY=0;
-    addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY});addEventListener('pointermove',e=>{if(dragging){yaw-= (e.clientX-lastX)*.0025;pitch-= (e.clientY-lastY)*.0022;pitch=Math.max(-1.2,Math.min(.55,pitch));lastX=e.clientX;lastY=e.clientY}});addEventListener('pointerup',()=>dragging=false);
+// Steering
+const keys={};let yaw=0,pitch=-.03,vy=0,grounded=true;
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'&&!e.repeat&&grounded){vy=6.4;grounded=false}});addEventListener('keyup',e=>keys[e.code]=false);
+let mouse=false,lastX=0,lastY=0;addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){mouse=true;lastX=e.clientX;lastY=e.clientY}});addEventListener('pointermove',e=>{if(mouse){yaw-= (e.clientX-lastX)*.0022;pitch-= (e.clientY-lastY)*.002;pitch=clamp(pitch,-1.1,.55);lastX=e.clientX;lastY=e.clientY}});addEventListener('pointerup',()=>mouse=false);
 
-    // touch stick
-    const stick=document.querySelector('#stick'),knob=document.querySelector('#stickKnob'),look=document.querySelector('#lookZone');let moveTouch=null,lookTouch=null,moveX=0,moveY=0;
-    stick.addEventListener('touchstart',e=>{moveTouch=e.changedTouches[0].identifier;e.preventDefault()},{passive:false});
-    stick.addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(t.identifier===moveTouch){const b=stick.getBoundingRect?.()||stick.getBoundingClientRect();moveX=(t.clientX-(b.left+b.width/2))/(b.width/2);moveY=(t.clientY-(b.top+b.height/2))/(b.height/2);const d=Math.min(1,Math.hypot(moveX,moveY));const a=Math.atan2(moveY,moveX);moveX=Math.cos(a)*d;moveY=Math.sin(a)*d;knob.style.transform=`translate(${moveX*32}px,${moveY*32}px)`}e.preventEvent?.()},{passive:false});
-    stick.addEventListener('touchend',()=>{moveTouch=null;moveX=moveY=0;knob.style.transform='translate(0,0)'});
-    look.addEventListener('touchstart',e=>{lookTouch=e.changedTouches[0].identifier;lastX=e.changedTouches[0].clientX;lastY=e.changedTouches[0].clientY},{passive:false});
-    look.addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(t.identifier===lookTouch){yaw-= (t.clientX-lastX)*.004;pitch-= (t.clientY-lastY)*.003;pitch=Math.max(-1.2,Math.min(.55,pitch));lastX=t.clientX;lastY=t.clientY}},{passive:false});
+const stick=document.querySelector('#stick'),knob=document.querySelector('#knob'),look=document.querySelector('#look');let stickId=null,lookId=null,mx=0,my=0,lookX=0,lookY=0;
+stick.addEventListener('touchstart',e=>{const t=e.changedTouches[0];stickId=t.identifier;e.preventDefault()},{passive:false});
+stick.addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(t.identifier===stickId){const b=stick.getBoundingClientRect();mx=(t.clientX-(b.left+b.width/2))/(b.width/2);my=(t.clientY-(b.top+b.height/2))/(b.height/2);const d=Math.hypot(mx,my);if(d>1){mx/=d;my/=d}knob.style.transform=`translate(${mx*32}px,${my*32}px)`}}e.preventDefault()},{passive:false});
+stick.addEventListener('touchend',e=>{for(const t of e.changedTouches)if(t.identifier===stickId){stickId=null;mx=my=0;knob.style.transform='translate(0,0)'}});
+look.addEventListener('touchstart',e=>{const t=e.changedTouches[0];lookId=t.identifier;lookX=t.clientX;lookY=t.clientY;e.preventDefault()},{passive:false});
+look.addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(t.identifier===lookId){yaw-= (t.clientX-lookX)*.0045;pitch-= (t.clientY-lookY)*.0035;pitch=clamp(pitch,-1.1,.55);lookX=t.clientX;lookY=t.clientY}e.preventDefault()},{passive:false});
+look.addEventListener('touchend',e=>{for(const t of e.changedTouches)if(t.identifier===lookId)lookId=null});
 
-    const clock=new THREE.Clock();
-    function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.03);const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let mx=(keys.KeyD?1:0)-(keys.KeyA?1:0)-moveX,my=(keys.KeyW?1:0)-(keys.KeyS?1:0)-moveY;
-      const move=forward.multiplyScalar(-my).add(right.multiplyScalar(mx));if(move.lengthSq()>1)move.normalize();camera.position.addScaledVector(move,dt*7.5);camera.position.x=Math.max(-105,Math.min(105,camera.position.x));camera.position.z=Math.max(-105,Math.min(55,camera.position.z));
-      velocityY-=15*dt;camera.position.y+=velocityY*dt;let base=groundHeight(camera.position.x)+.4;if(!onGround&&camera.position.y<=base+5.7){camera.position.y=base+5.7;velocityY=0;onGround=true}else if(onGround)camera.position.y+=(base+5.7-camera.position.y)*.12;
-      camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
-      flowerGroup.children.forEach((o,i)=>{if(i%2===1)o.rotation.z=Math.sin(clock.elapsedTime*1.2+i)*.035});lake.material.opacity=.86+Math.sin(clock.elapsedTime*1.1)*.035;ripples.forEach((r,i)=>r.scale.setScalar(.7+(i%5*.25)+Math.sin(clock.elapsedTime*.8+i)*.12));renderer.render(scene,camera)}
-    animate();
-    setTimeout(()=>{const l=document.querySelector('#loading');l.style.opacity='0';setTimeout(()=>l.remove(),1300)},700);
-    addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-  </script>
-</body>
-</html>
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033);const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const kbX=(keys.KeyD?1:0)-(keys.KeyA?1:0),kbF=(keys.KeyW?1:0)-(keys.KeyS?1:0);const dx=kbX+mx,dz=kbF-my;const move=forward.multiplyScalar(-dz).add(right.multiplyScalar(dx));if(move.lengthSq()>1)move.normalize();camera.position.addScaledVector(move,dt*7.4);camera.position.x=clamp(camera.position.x,-105,105);camera.position.z=clamp(camera.position.z,-105,55);
+ vy-=15*dt;camera.position.y+=vy*dt;const base=groundHeight(camera.position.x,camera.position.z)+5.35;if(!grounded&&camera.position.y<=base){camera.position.y=base;vy=0;grounded=true}else if(grounded)camera.position.y+=(base-camera.position.y)*.16;
+ camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;flowers.children.forEach((o,i)=>{if(i%2)o.rotation.z=Math.sin(clock.elapsedTime*1.1+i)*.025});lake.material.opacity=.86+Math.sin(clock.elapsedTime*.8)*.04;renderer.render(scene,camera)}animate();
+setTimeout(()=>{const l=document.querySelector('#loading');l.style.opacity='0';setTimeout(()=>l.remove(),1200)},600);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
