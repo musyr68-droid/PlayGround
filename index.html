@@ -1,208 +1,32 @@
 <!doctype html>
-<html lang="de">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>Ice Cube Puzzle</title>
-  <style>
-    :* { box-sizing: border-box; }
-    html, body { width:100%; height:100%; margin:0; overflow:hidden; }
-    body {
-      font-family: "Trebuchet MS", "Arial Rounded MT Bold", Arial, sans-serif;
-      background: #aebdc8;
-      color:#263846;
-      user-select:none;
-      -webkit-user-select:none;
-      touch-action:none;
-    }
-    .game {
-      position:relative;
-      width:100vw;
-      height:100vh;
-      min-height:500px;
-      background:
-        radial-gradient(circle at 50% 43%, rgba(255,255,255,.58), transparent 31%),
-        linear-gradient(180deg,#dcecf3 0%,#b8cbd4 100%);
-      overflow:hidden;
-    }
-    .game:before {
-      content:""; position:absolute; inset:0;
-      opacity:.18;
-      background-image: repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.22) 3px 4px);
-      pointer-events:none;
-    }
-    .topbar {
-      position:absolute; left:50%; top:5.2%; transform:translateX(-50%);
-      width:min(84vw,650px); height:58px;
-      display:flex; align-items:center; justify-content:center;
-      z-index:5;
-    }
-    .back, .sound {
-      position:absolute; top:0; width:58px; height:58px; border:0; border-radius:50%;
-      background:linear-gradient(145deg,#ecf8fa,#9db2bd); color:#55707e;
-      box-shadow:0 5px 10px rgba(61,91,105,.28), inset 0 1px 2px rgba(255,255,255,.9);
-      cursor:pointer;
-    }
-    .back { left:0; } .sound { right:0; }
-    .back svg, .sound svg { width:28px; height:28px; margin-top:5px; }
-    .level {
-      min-width:170px; height:51px; border-radius:29px;
-      background:linear-gradient(180deg,#f1fafc,#bdccd3);
-      box-shadow:0 5px 12px rgba(72,99,113,.25), inset 0 2px 2px rgba(255,255,255,.95);
-      display:flex; flex-direction:column; align-items:center; justify-content:center;
-      font-weight:900; letter-spacing:.5px;
-    }
-    .level small { font-size:11px; color:#81949e; line-height:12px; }
-    .level strong { font-size:23px; color:#536e7c; line-height:23px; }
-    .board-wrap {
-      position:absolute; left:50%; top:54%; transform:translate(-50%,-50%);
-      width:min(78vw,520px); aspect-ratio:1;
-      border-radius:50%;
-      background:
-        radial-gradient(circle at 50% 43%, rgba(255,255,255,.92) 0 15%, rgba(229,246,252,.62) 44%, transparent 69%),
-        radial-gradient(circle,rgba(104,150,169,.25) 0 62%,transparent 63%);
-      filter:drop-shadow(0 15px 18px rgba(70,102,116,.16));
-    }
-    .board {
-      position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
-      width:66%; height:66%;
-      display:grid; grid-template-columns:repeat(3,1fr); gap:7px;
-      transform:translate(-50%,-50%) rotate(-2deg);
-    }
-    .tile {
-      position:relative; border:0; border-radius:14px; padding:0;
-      background:linear-gradient(145deg,#edf9fc 0%,#91adb9 100%);
-      box-shadow:0 8px 12px rgba(67,101,116,.30), inset 4px 5px 8px rgba(255,255,255,.75), inset -4px -5px 7px rgba(79,112,126,.22);
-      cursor:pointer; overflow:hidden;
-      transition:transform .12s ease, filter .12s ease;
-    }
-    .tile:active { transform:scale(.94); }
-    .tile.selected { filter:brightness(1.12) saturate(.9); box-shadow:0 0 0 4px rgba(255,255,255,.7),0 8px 12px rgba(67,101,116,.30),inset 4px 5px 8px rgba(255,255,255,.85); }
-    .tile.empty { opacity:0; box-shadow:none; pointer-events:none; }
-    .tile:before {
-      content:""; position:absolute; left:12%; top:10%; width:76%; height:55%;
-      border-radius:8px;
-      background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(207,232,239,.12));
-      clip-path:polygon(0 0,100% 12%,82% 100%,12% 85%);
-    }
-    .tile:after {
-      content:""; position:absolute; right:14%; bottom:12%; width:20%; height:24%;
-      border-radius:50%; background:rgba(255,255,255,.22);
-    }
-    .moves {
-      position:absolute; left:50%; bottom:5.5%; transform:translateX(-50%);
-      height:54px; min-width:160px; border-radius:28px;
-      display:flex; align-items:center; justify-content:center;
-      background:linear-gradient(180deg,#edf7f9,#b7c8cf);
-      box-shadow:0 6px 14px rgba(66,94,108,.22), inset 0 2px 2px #fff;
-      font-size:13px; font-weight:900; color:#718892;
-    }
-    .moves span { margin-left:9px; font-size:23px; color:#506e7b; }
-    .win {
-      position:absolute; inset:0; z-index:20; display:none; align-items:center; justify-content:center;
-      background:rgba(176,200,210,.55); backdrop-filter:blur(4px);
-    }
-    .win.show { display:flex; }
-    .win-card {
-      width:min(82vw,350px); padding:30px 24px 24px; border-radius:30px;
-      text-align:center; background:linear-gradient(145deg,#edfafd,#afc3cb);
-      box-shadow:0 18px 35px rgba(60,86,100,.28), inset 0 2px 2px #fff;
-    }
-    .win-card h1 { margin:0 0 8px; color:#4c6876; font-size:38px; }
-    .win-card p { margin:0 0 20px; color:#708692; }
-    .next {
-      border:0; border-radius:24px; height:48px; padding:0 25px; cursor:pointer;
-      background:linear-gradient(180deg,#d5edf3,#84a9b7); color:#fff; font-weight:900; font-size:16px;
-      box-shadow:0 7px 12px rgba(64,96,110,.25), inset 0 2px 2px rgba(255,255,255,.75);
-    }
-    @media (max-height:650px) {
-      .topbar { top:3%; } .board-wrap { width:min(72vh,520px); }
-      .moves { bottom:2.5%; }
-    }
-  </style>
-</head>
-<body>
-  <main class="game">
-    <header class="topbar">
-      <button class="back" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-      <div class="level"><small>LEVEL</small><strong id="level">1</strong></div>
-      <button class="sound" id="sound" aria-label="Ton"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18 6a8.5 8.5 0 010 12"/></svg></button>
-    </header>
-
-    <section class="board-wrap">
-      <div class="board" id="board"></div>
-    </section>
-
-    <div class="moves">ZÜGE <span id="moves">0</span></div>
-
-    <div class="win" id="win">
-      <div class="win-card"><h1>Geschafft!</h1><p id="winText">Alle Eiswürfel sind sortiert.</p><button class="next" id="next">NÄCHSTES LEVEL</button></div>
-    </div>
-  </main>
-<script>
-  const board = document.getElementById('board');
-  const movesEl = document.getElementById('moves');
-  const levelEl = document.getElementById('level');
-  const win = document.getElementById('win');
-  let level=1, moves=0, tiles=[];
-  const solved=[1,2,3,4,5,6,7,8,0];
-
-  function shuffle(arr, count) {
-    let z=8, result=[...arr];
-    let dirs=[-3,3,-1,1];
-    for(let i=0;i<count;i++) {
-      let candidates=[];
-      for(const d of dirs) {
-        let n=z+d;
-        if(n<0||n>8) continue;
-        if(d===-1&&z%3===0||d===1&&z%3===2) continue;
-        candidates.push(n);
-      }
-      let n=candidates[Math.floor(Math.random()*candidates.length)];
-      [result[z],result[n]]=[result[n],result[z]];
-      z=n;
-    }
-    return result;
-  }
-
-  function render() {
-    board.innerHTML='';
-    tiles.forEach((value,i)=>{
-      const el=document.createElement('button');
-      el.className='tile'+(value===0?' empty':'');
-      el.setAttribute('aria-label',value ? 'Würfel '+value : 'Leeres Feld');
-      el.addEventListener('click',()=>move(i));
-      board.appendChild(el);
-    });
-  }
-
-  function move(i) {
-    const z=tiles.indexOf(0);
-    const row=Math.floor(i/3), zrow=Math.floor(z/3);
-    const adjacent=(row===zrow&&Math.abs(i-z)===1)||(i%3===z%3&&Math.abs(i-z)===3);
-    if(!adjacent) return;
-    [tiles[i],tiles[z]]=[tiles[z],tiles[i]];
-    moves++; movesEl.textContent=moves;
-    render();
-    if(tiles.every((v,i)=>v===solved[i])) {
-      setTimeout(()=>{
-        document.getElementById('winText').textContent=`Level ${level} in ${moves} Zügen geschafft.`;
-        win.classList.add('show');
-      },220);
-    }
-  }
-
-  function start() {
-    moves=0; movesEl.textContent='0'; win.classList.remove('show');
-    levelEl.textContent=level;
-    tiles=shuffle(solved, 12+level*3);
-    render();
-  }
-
-  document.getElementById('next').addEventListener('click',()=>{level++;start();});
-  document.querySelector('.back').addEventListener('click',()=>{level=Math.max(1,level-1);start();});
-  document.getElementById('sound').addEventListener('click',e=>{e.currentTarget.style.opacity=e.currentTarget.style.opacity==='0.45'?'1':'0.45';});
-  start();
-</script>
-</body>
-</html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pixel Farm</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}body{background:#172718;font-family:monospace;image-rendering:pixelated}#game{position:relative;width:100vw;height:100vh;overflow:hidden;background:#55b936}.world{position:absolute;left:50%;top:50%;width:960px;height:640px;transform-origin:center;transform:translate(-50%,-50%);overflow:hidden;background:#dcae42}
+.grass{position:absolute;inset:0;background-color:#55b936;background-image:linear-gradient(45deg,#4caf32 25%,transparent 25%),linear-gradient(-45deg,#49b334 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#62c83d 75%),linear-gradient(-45deg,transparent 75%,#62c83d 75%);background-size:32px 32px;background-position:0 0,0 16px,16px -16px,-16px 0}.road{position:absolute;background:#c9a05b}.road.h{height:78px;left:0;right:0}.road.v{width:92px;top:0;bottom:0}.road.r1{top:278px}.road.r2{top:458px}.road.v1{left:310px}.road.v2{left:858px}.road:before{content:"";position:absolute;inset:0;opacity:.25;background-image:radial-gradient(#806e44 2px,transparent 2px);background-size:25px 21px}
+.house{position:absolute;left:300px;top:45px;width:310px;height:230px}.roof{position:absolute;left:28px;top:-12px;width:252px;height:84px;z-index:5;background:linear-gradient(135deg,#b42b1d 25%,#d94a29 25%,#d94a29 50%,#a91e18 50%,#a91e18 75%,#d94a29 75%);background-size:30px 30px;border:7px solid #6a2818;clip-path:polygon(50% 0,100% 58%,100% 100%,0 100%,0 58%);box-shadow:0 8px #733418}.wall{position:absolute;left:34px;top:70px;width:240px;height:140px;background:linear-gradient(90deg,#b88a55 50%,#a77848 50%);background-size:24px 24px;border:6px solid #6b3d22}.door{position:absolute;left:180px;top:112px;width:48px;height:98px;background:#63351e;border:5px solid #9d642e}.door:after{content:"";position:absolute;right:7px;top:45px;width:6px;height:6px;background:#f5d24b}.window{position:absolute;width:46px;height:42px;left:72px;top:96px;background:#62b7c6;border:5px solid #713d20;box-shadow:inset 0 0 0 4px #e7d58b}.porch{position:absolute;left:-20px;bottom:-5px;width:350px;height:44px;background:#b36b35;border:6px solid #70421f}.porch:after{content:"";position:absolute;left:20px;right:20px;top:15px;height:5px;background:#6c3d21;box-shadow:0 14px #8d4f27}
+.fence{position:absolute;height:110px;width:180px}.post{position:absolute;width:13px;height:100%;background:#70401e;border:3px solid #4b2815}.post:before{content:"";position:absolute;left:-2px;top:-8px;width:17px;height:12px;background:#bd8a45}.rail{position:absolute;left:5px;height:9px;right:5px;background:#8a5428;border:2px solid #563117}.rail.a{top:30px}.rail.b{top:57px}.rail.c{top:84px}.fence.left{left:40px;top:184px}.fence.left .post.p1{left:0}.fence.left .post.p2{left:55px}.fence.left .post.p3{left:110px}.fence.left .post.p4{left:165px}
+.field{position:absolute}.field.f1{left:95px;top:390px;width:160px;height:180px}.field.f2{left:355px;top:330px;width:190px;height:120px}.field.f3{left:610px;top:320px;width:190px;height:210px}.field.f4{left:170px;top:275px;width:145px;height:70px}
+.crop-row{position:absolute;display:flex;gap:15px}.crop-row.h{flex-direction:row}.crop-row.v{flex-direction:column}.field.f1 .crop-row{left:10px;top:5px}.crop-row.h.r1{left:0;top:15px}.crop-row.h.r2{left:0;top:55px}.crop-row.h.r3{left:0;top:95px}.plant{width:28px;height:38px;position:relative}.plant:before{content:"";position:absolute;left:11px;top:9px;width:7px;height:29px;background:#5d7d25}.plant:after{content:"";position:absolute;left:2px;top:0;width:24px;height:20px;background:#19a83a;clip-path:polygon(50% 100%,0 55%,20% 0,50% 32%,80% 0,100% 55%)}
+.tree{position:absolute;width:92px;height:115px}.tree:before{content:"";position:absolute;left:36px;bottom:0;width:25px;height:48px;background:#754016;border:5px solid #4d2a16}.tree:after{content:"";position:absolute;left:5px;top:0;width:82px;height:82px;border-radius:42% 58% 48% 52%;background:#16832e;box-shadow:-10px 18px #25a33a,12px 15px #0d7428,0 -12px #43b944;border:5px solid #0b6724}.tree.t1{left:-12px;top:0}.tree.t2{left:-12px;bottom:35px}.tree.t3{left:-20px;top:195px}.tree.t4{left:230px;top:-10px}.tree.t5{right:-8px;top:-8px}.tree.t6{right:-12px;top:130px}
+.well{position:absolute;right:92px;bottom:85px;width:130px;height:120px;border-radius:50%;background:#75532e;border:12px solid #8f6a3c;box-shadow:inset 0 0 0 12px #3e3428,inset 0 0 0 24px #69a5a1}.well:before{content:"";position:absolute;left:-12px;right:-12px;bottom:-12px;height:34px;border-radius:50%;background:#9b7a48;border:5px solid #5b3b20}
+.bench{position:absolute;right:195px;top:215px;width:110px;height:42px;background:#7b4823;border:5px solid #583017}.bench:before{content:"";position:absolute;left:-12px;top:-22px;width:134px;height:16px;background:#b17935;border:4px solid #654019}.bench:after{content:"";position:absolute;left:5px;right:5px;top:12px;height:7px;background:#a96a31}
+.sign{position:absolute;width:40px;height:70px}.sign:before{content:"";position:absolute;left:16px;top:18px;width:9px;height:52px;background:#70401f}.sign:after{content:"";position:absolute;width:34px;height:25px;background:#b27a3a;border:4px solid #654019}
+.s1{left:345px;top:355px}.s2{left:445px;top:355px}.s3{left:345px;top:475px}.s4{left:445px;top:475px}
+.person{position:absolute;width:30px;height:50px;z-index:12}.person:before{content:"";position:absolute;left:7px;top:0;width:16px;height:16px;background:#f1c18c;border:3px solid #6d3a20;border-radius:50%;box-shadow:0 -8px #d1a04d}.person:after{content:"";position:absolute;left:3px;top:17px;width:24px;height:28px;background:#3f6da8;border:3px solid #263c65}.person.p1{left:445px;top:230px}.person.p2{left:630px;top:285px}.person.p2:after{background:#ae5d37;border-color:#65351f}
+.hay{position:absolute;width:55px;height:38px;border-radius:50%;background:#c68a31;border:5px solid #79501f}.h1{left:625px;top:205px}.h2{left:690px;top:205px}.h3{right:65px;bottom:145px}
+.flower{position:absolute;width:30px;height:30px}.flower:before{content:"";position:absolute;left:10px;top:7px;width:10px;height:10px;border-radius:50%;background:#f6c84b;box-shadow:-8px 0 #b64fa4,8px 0 #cf65b5,0 -8px #dc78c7,0 8px #b64fa4}.flower:after{content:"";position:absolute;left:13px;top:19px;width:4px;height:10px;background:#27852d}.fl1{right:140px;top:180px}.fl2{right:100px;top:195px}.fl3{right:160px;top:220px}
+.ui{position:absolute;z-index:30;left:18px;bottom:18px;height:58px;padding:8px 14px;border:4px solid #263925;border-radius:6px;background:#1d351ce8;color:#fff;text-shadow:2px 2px #182017;font-size:16px}.ui span{color:#ffe26a}
+@media(max-width:1000px),(max-height:700px){.world{transform:translate(-50%,-50%) scale(.78)}}
+</style></head><body><main id="game"><div class="world" id="world"><div class="grass"></div><div class="road h r1"></div><div class="road h r2"></div><div class="road v v1"></div><div class="road v v2"></div>
+<div class="house"><div class="roof"></div><div class="wall"></div><div class="window"></div><div class="door"></div><div class="porch"></div></div>
+<div class="fence left"><i class="post p1"></i><i class="post p2"></i><i class="post p3"></i><i class="post p4"></i><i class="rail a"></i><i class="rail b"></i><i class="rail c"></i></div>
+<div class="field f1" id="field1"></div><div class="field f2" id="field2"></div><div class="field f3" id="field3"></div><div class="field f4" id="field4"></div>
+<div class="bench"></div><div class="well"></div><div class="sign s1"></div><div class="sign s2"></div><div class="sign s3"></div><div class="sign s4"></div>
+<div class="person p1"></div><div class="person p2"></div><div class="hay h1"></div><div class="hay h2"></div><div class="hay h3"></div>
+<div class="flower fl1"></div><div class="flower fl2"></div><div class="flower fl3"></div>
+<div class="tree t1"></div><div class="tree t2"></div><div class="tree t3"></div><div class="tree t4"></div><div class="tree t5"></div><div class="tree t6"></div><div class="ui">FARM <span id="coins">250</span></div>
+</div></main><script>
+function addPlants(id,cols,rows){const box=document.getElementById(id);for(let r=0;r<rows;r++){const row=document.createElement('div');row.className='crop-row h';row.style.left=(r%2?12:3)+'px';row.style.top=(r*(cols>4?42:31))+'px';for(let c=0;c<cols;c++){const p=document.createElement('i');p.className='plant';row.appendChild(p)}box.appendChild(row)}}
+addPlants('field1',5,4);addPlants('field2',5,3);addPlants('field3',6,5);addPlants('field4',5,2);
+let coins=250;const c=document.getElementById('coins');document.querySelectorAll('.field').forEach(f=>f.addEventListener('click',()=>{coins+=10;c.textContent=coins}));
+</script></body></html>
